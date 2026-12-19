@@ -119,10 +119,12 @@ export function TrendChart<T extends Record<string, unknown>>({ data, xKey, seri
   );
 }
 
-export function BarsChart<T extends Record<string, unknown>>({ data, xKey, yKey, name, height = 240, digits = 2, suffix = "", color, horizontal, colorFn, onBarClick, refLine }: {
+export function BarsChart<T extends Record<string, unknown>>({ data, xKey, yKey, name, height = 240, digits = 2, suffix = "", color, horizontal, colorFn, onBarClick, refLine, max }: {
   data: T[];
   xKey: string;
   yKey: string;
+  /** Değer ekseninin üst sınırı (ör. yüzde için 100) */
+  max?: number;
   name: string;
   height?: number;
   digits?: number;
@@ -141,13 +143,13 @@ export function BarsChart<T extends Record<string, unknown>>({ data, xKey, yKey,
           <CartesianGrid stroke="var(--chart-grid)" vertical={!!horizontal} horizontal={!horizontal} />
           {horizontal ? (
             <>
-              <XAxis type="number" {...axis} tickFormatter={(v: number) => fmt(v, 0)} />
+              <XAxis type="number" {...axis} domain={[0, max ?? "auto"]} tickFormatter={(v: number) => fmt(v, 0)} />
               <YAxis type="category" dataKey={xKey} {...axis} width={120} />
             </>
           ) : (
             <>
               <XAxis dataKey={xKey} {...axis} tickMargin={8} interval={data.length > 8 ? 1 : 0} />
-              <YAxis {...axis} width={48} tickFormatter={(v: number) => fmt(v, 0)} />
+              <YAxis {...axis} width={48} domain={[0, max ?? "auto"]} tickFormatter={(v: number) => fmt(v, 0)} />
             </>
           )}
           <Tooltip content={<ChartTooltip digits={digits} suffix={suffix} />} cursor={{ fill: "var(--surface-2)" }} />
