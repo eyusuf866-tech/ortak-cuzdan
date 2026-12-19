@@ -61,6 +61,7 @@ export default function UploadPage() {
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- oturum yüklendiğinde formun ilk değerleri bir kez atanır
     if (!meta && sm) setMeta(emptyMeta(filters));
   }, [sm, filters, meta]);
 

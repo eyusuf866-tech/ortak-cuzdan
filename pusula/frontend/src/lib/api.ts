@@ -41,6 +41,8 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
   });
   if (res.status === 401 && typeof window !== "undefined" && !path.includes("/auth/login")) {
     const next = encodeURIComponent(window.location.pathname + window.location.search);
+    // Oturum düştüğünde tüm uygulama durumunun sıfırlanması için tam sayfa yönlendirme yapılır.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     if (!window.location.pathname.startsWith("/giris")) window.location.href = `/giris?next=${next}`;
   }
   const ct = res.headers.get("content-type") || "";

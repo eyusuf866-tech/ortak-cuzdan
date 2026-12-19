@@ -23,10 +23,10 @@ export default function ComparePage() {
   const [b, setB] = React.useState("");
   React.useEffect(() => {
     if (exams.data && exams.data.length >= 2 && !a && !b) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       // Varsayılan: en son sınav ve aynı merkezdeki bir önceki sınav
       const last = exams.data[0];
       const prev = exams.data.find((e) => e.id !== last.id && e.center_id === last.center_id) ?? exams.data[1];
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- liste yüklendiğinde bir kez varsayılan seçim
       setA(prev.id);
       setB(last.id);
     }

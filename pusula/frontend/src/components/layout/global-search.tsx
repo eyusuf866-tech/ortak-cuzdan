@@ -31,16 +31,20 @@ export function GlobalSearch() {
   }, []);
 
   React.useEffect(() => {
-    if (dq.trim().length < 2) {
-      setHits([]);
-      return;
-    }
+    if (dq.trim().length < 2) return;
     let alive = true;
-    setLoading(true);
     api<Hit[]>("/students/search", { query: { q: dq.trim() } })
-      .then((r) => alive && (setHits(r), setActive(0)))
-      .catch(() => alive && setHits([]))
-      .finally(() => alive && setLoading(false));
+      .then((r) => {
+        if (!alive) return;
+        setHits(r);
+        setActive(0);
+      })
+      .catch(() => {
+        if (alive) setHits([]);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     return () => {
       alive = false;
     };
@@ -61,14 +65,25 @@ export function GlobalSearch() {
         onChange={(e) => {
           setQ(e.target.value);
           setOpen(true);
+          if (e.target.value.trim().length >= 2) setLoading(true);
+          else setHits([]);
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(a + 1, hits.length - 1)));
-          if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(a - 1, 0)));
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((a) => Math.min(a + 1, hits.length - 1));
+          }
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((a) => Math.max(a - 1, 0));
+          }
           if (e.key === "Enter" && hits[active]) go(hits[active]);
-          if (e.key === "Escape") (setOpen(false), ref.current?.blur());
+          if (e.key === "Escape") {
+            setOpen(false);
+            ref.current?.blur();
+          }
         }}
         placeholder="Öğrenci ara (ad, numara)…"
         aria-label="Öğrenci ara"

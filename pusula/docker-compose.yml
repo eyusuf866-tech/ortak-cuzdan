@@ -1,0 +1,53 @@
+# PUSULA – Akademik Gelişim ve Rehberlik Sistemi
+# Kullanım: cp .env.example .env  (değerleri değiştirin)  &&  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pusula}
+      POSTGRES_USER: ${POSTGRES_USER:-pusula}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env dosyasında tanımlanmalı}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pusula} -d ${POSTGRES_DB:-pusula}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PUSULA_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pusula}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pusula}
+      PUSULA_CORS_ORIGINS: ${PUSULA_PUBLIC_URL:-http://localhost:3000}
+    volumes:
+      - storage:/data/storage   # yüklenen PDF'ler, logo, raporlar (Git dışında)
+      - backups:/data/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        PUSULA_API_URL: http://backend:8000
+    restart: unless-stopped
+    ports:
+      - "${PUSULA_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  storage:
+  backups:

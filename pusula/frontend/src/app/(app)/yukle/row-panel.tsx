@@ -21,11 +21,12 @@ export function RowPanel({ batch, row, onClose, onRow, editable }: { batch: Batc
   const [busy, setBusy] = React.useState(false);
   const [q, setQ] = React.useState("");
   const [found, setFound] = React.useState<Brief[]>([]);
-  const subjects = batch.parse_report?.subjects ?? [];
+  const subjects = React.useMemo(() => batch.parse_report?.subjects ?? [], [batch.parse_report]);
 
   React.useEffect(() => {
     if (!row) return;
     const d = row.data;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- seçilen satır değişince düzenleme taslağı yeniden doldurulur
     setDraft({ name: d.name ?? "", student_no: d.student_no ?? "", group_label: d.group_label ?? "", total_net: trDec(d.total_net), score: trDec(d.score) });
     setSubs(Object.fromEntries(subjects.map((s) => {
       const v = d.subjects?.[s.code];

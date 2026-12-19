@@ -11,6 +11,15 @@ from app.core.config import get_settings
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("pusula")
 
+_s = get_settings()
+if _s.environment == "production":
+    # Üretimde varsayılan gizli bilgilerle çalışmayı reddet (değerler loga yazılmaz).
+    _defaults = {"PUSULA_SECRET_KEY": _s.secret_key == "degistirin-bu-anahtar-uretimde-kullanilmamali" or len(_s.secret_key) < 32,
+                 "PUSULA_ADMIN_PASSWORD": _s.admin_password == "Pusula2026!"}
+    _bad = [k for k, v in _defaults.items() if v]
+    if _bad:
+        raise RuntimeError("Üretim ortamında şu ayarlar varsayılan/zayıf: " + ", ".join(_bad) + ". .env dosyasında değiştirin.")
+
 app = FastAPI(title="PUSULA API", description="Akademik Gelişim ve Rehberlik Sistemi", version="1.0.0", root_path="")
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])

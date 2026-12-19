@@ -139,7 +139,7 @@ export default function DashboardPage() {
             />
             <KpiCard label="Yükselen" value={<span className="text-success">{k.improving}</span>} href="/ogrenciler?trend=up" sub="öğrenci" />
             <KpiCard label="Düşen" value={<span className="text-danger">{k.declining}</span>} href="/ogrenciler?trend=down" sub="öğrenci" />
-            <KpiCard label="Takip gereken" value={k.follow_up} href="/uyarilar" sub="incelenmemiş uyarı" />
+            <KpiCard label="Takip gereken" value={k.follow_up} href={can("alerts.manage") ? "/uyarilar" : undefined} sub="incelenmemiş uyarı" />
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-3">

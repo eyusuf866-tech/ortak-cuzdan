@@ -24,6 +24,7 @@ export function EditStudentDialog({ open, onOpenChange, student, onSaved }: { op
   const showContact = me?.role !== "branch";
   React.useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- form her açılışta öğrencinin güncel bilgileriyle doldurulur
     setF({
       full_name: student.full_name, student_no: student.student_no || "", student_no_verified: student.student_no_verified, phone: student.phone || "",
       parent_name: student.parent_name || "", parent_phone: student.parent_phone || "", advisor_id: student.advisor_id || "",
@@ -125,6 +126,7 @@ export function WhatsAppDialog({ open, onOpenChange, studentId, examTypeId }: { 
   const q = useApi<{ text: string }>(open ? `/students/${studentId}/whatsapp` : null, { exam_type_id: examTypeId });
   const [text, setText] = React.useState("");
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sunucudan gelen taslak düzenlenebilir metne kopyalanır
     if (q.data) setText(q.data.text);
   }, [q.data]);
   const copy = async () => {

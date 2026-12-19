@@ -49,13 +49,15 @@ function EditCell({ value, onSave, disabled, numeric, display }: { value: string
   const [edit, setEdit] = React.useState(false);
   const [v, setV] = React.useState(value);
   const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => setV(value), [value]);
   if (!edit || disabled)
     return (
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setEdit(true)}
+        onClick={() => {
+          setV(value);
+          setEdit(true);
+        }}
         className={cn("block w-full truncate rounded px-1.5 py-1 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-default disabled:hover:bg-transparent", numeric && "num text-right")}
         title={disabled ? undefined : "Düzenlemek için tıklayın"}
       >

@@ -1,7 +1,6 @@
 "use client";
 
 import { Download, MoreHorizontal, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
