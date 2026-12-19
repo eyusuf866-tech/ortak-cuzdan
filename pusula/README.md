@@ -164,7 +164,7 @@ pusula/
 │   ├── app/api/        REST uçları (/api/...)
 │   ├── app/parsers/    PDF okuyucular (Crystal Reports LGS, genel tablo, OCR) + doğrulama
 │   ├── app/services/   eşleştirme, aktarım, analiz, uyarılar, AI, raporlar, Excel, yedek, audit
-│   ├── app/models/     36 tablo
+│   ├── app/models/     35 tablo
 │   ├── alembic/        şema göçleri
 │   ├── scripts/        sentetik demo verisi (yalnızca geliştirme)
 │   └── tests/          birim/entegrasyon testleri ve sentetik PDF üreticisi

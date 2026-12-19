@@ -11,7 +11,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Yeniden yazma hedefi derleme sırasında sabitlenir
 ARG PUSULA_API_URL=http://backend:8000
 ENV PUSULA_API_URL=$PUSULA_API_URL
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 FROM node:22-alpine
 WORKDIR /app

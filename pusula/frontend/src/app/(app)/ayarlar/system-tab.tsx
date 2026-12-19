@@ -123,7 +123,7 @@ function Ai({ s }: { s: Settings }) {
           {(srv.ai_provider === "openai" || srv.ai_provider === "anthropic") && <><dt className="text-muted">Model</dt><dd className="num">{srv.ai_provider === "openai" ? srv.openai_model : srv.anthropic_model}</dd></>}
           <dt className="text-muted">API anahtarı</dt><dd>{configured ? "Sunucuda tanımlı" : "Tanımlı değil"}</dd>
         </dl>
-        {!configured && <Notice tone="warning">Sağlayıcı ve API anahtarı yalnızca sunucudaki .env dosyasından (AI_PROVIDER, ANTHROPIC_API_KEY veya OPENAI_API_KEY) tanımlanır. Anahtar yokken analizler kural tabanlı yedek yöntemle üretilir ve bu durum analizde belirtilir.</Notice>}
+        {!configured && <Notice tone="warning">Sağlayıcı ve API anahtarı yalnızca sunucudaki .env dosyasından (PUSULA_AI_PROVIDER, PUSULA_ANTHROPIC_API_KEY veya PUSULA_OPENAI_API_KEY) tanımlanır. Anahtar yokken analizler kural tabanlı yedek yöntemle üretilir ve bu durum analizde belirtilir.</Notice>}
         <Switch checked={v.enabled} onCheckedChange={(x) => setV({ ...v, enabled: x })} label="Yapay zekâ ile analiz açık" />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Aylık çağrı sınırı"><Input inputMode="numeric" value={v.monthly_call_limit} onChange={(e) => setV({ ...v, monthly_call_limit: e.target.value })} /></Field>
