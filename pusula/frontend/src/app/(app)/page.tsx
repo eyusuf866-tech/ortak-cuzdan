@@ -189,7 +189,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 {subjectMode === "last" ? (
-                  <BarsChart data={data.subjects_last} xKey="name" yKey="percent" name="Başarı" suffix="%" height={260} />
+                  <BarsChart data={data.subjects_last} xKey="name" yKey="percent" name="Başarı" suffix="%" max={100} height={260} />
                 ) : (
                   <TrendChart
                     data={timeline.map((t) => ({ label: t.label, exam_id: t.exam_id, ...t.subjects }))}
