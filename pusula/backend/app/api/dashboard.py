@@ -49,7 +49,8 @@ def dashboard(exam_type_id: int | None = None, center_id: int | None = None, aca
                          "mean": analytics.r2(s.mean), "median": analytics.r2(s.median), "score_mean": analytics.r2(s.score_mean),
                          "subjects": {c: analytics.r2(v["percent"]) for c, v in s.subject_means.items()}})
     last = exams[-1] if exams else None
-    prev = exams[-2] if len(exams) >= 2 else None
+    # Karşılaştırma aynı merkezin bir önceki sınavıyla yapılır (merkezler arası karşılaştırma yanıltıcı olur)
+    prev = next((e for e in reversed(exams[:-1]) if last and e.center_id == last.center_id), None)
     kpi: dict = {"active_students": len(visible), "exam_count": len(exams)}
     if last:
         ls = stats[last.id]

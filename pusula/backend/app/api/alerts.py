@@ -16,6 +16,24 @@ from app.services import audit
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 
+@router.get("/summary")
+def summary(user: User = Depends(require("students.view")), db: Session = Depends(get_db)):
+    """Üst çubuktaki bildirim simgesi için: incelenmemiş aktif uyarı sayıları."""
+    from app.core.deps import user_perms
+
+    if "alerts.manage" not in user_perms(user):
+        return {"unreviewed": 0, "by_level": {}, "latest": []}
+    q = select(Alert, Student).join(Student, Student.id == Alert.student_id).where(
+        Student.deleted_at.is_(None), student_scope(db, user), Alert.is_active.is_(True), Alert.reviewed.is_(False), Alert.level.in_(["red", "orange", "yellow"]))
+    rows = db.execute(q.order_by(Alert.created_at.desc())).all()
+    by_level: dict[str, int] = {}
+    for a, _ in rows:
+        by_level[a.level] = by_level.get(a.level, 0) + 1
+    rows.sort(key=lambda x: alert_service.LEVEL_ORDER[x[0].level])
+    return {"unreviewed": len(rows), "by_level": by_level,
+            "latest": [{"id": a.id, "level": a.level, "title": a.title, "student_id": s.id, "student": s.full_name} for a, s in rows[:8]]}
+
+
 @router.get("")
 def list_alerts(level: str | None = None, reviewed: bool | None = None, exam_type_id: int | None = None, responsible: str | None = None,
                 include_inactive: bool = False, user: User = Depends(require("alerts.manage")), db: Session = Depends(get_db)):

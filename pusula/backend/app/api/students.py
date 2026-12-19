@@ -727,6 +727,11 @@ async def import_commit(request: Request, academic_year_id: int | None = None, f
                              target_school=d.get("Hedef Okul") or None)
             if r["action"] == "update":
                 st = db.get(Student, r["student_id"])
+                # Excel'de boş bırakılan alanlar mevcut bilgiyi silmez
+                for fld in ("student_no", "phone", "parent_name", "parent_phone", "target_net", "target_score", "target_school"):
+                    if getattr(body, fld) in (None, ""):
+                        cur = getattr(st, fld)
+                        setattr(body, fld, float(cur) if fld.startswith("target_") and fld != "target_school" and cur is not None else cur)
                 body.advisor_id = st.advisor_id
                 body.notes = st.notes
                 body.student_no_verified = st.student_no_verified
