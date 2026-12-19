@@ -33,3 +33,22 @@ Uygulama iki parçadan oluşur:
 - `config.js` içindeki bilgiler gizli değildir; verileri yalnızca kurallardaki iki e-posta okuyup yazabilir.
 - `lib/` klasöründeki dosyalar Firebase JS SDK 13.5.0'dır (Apache 2.0 lisansı).
 - Uygulama güncellendiğinde, iPhone'da uygulamayı kapatıp açmak yeni sürümü yükler.
+
+## 4. Sürüm 2.0'a geçiş (bir kez)
+
+Yeni sürüm yeni bölümler (kartlar, faturalar, birikim, stok, gizli kayıtlar, değişiklik geçmişi…) kullanır. Bu bölümler için **kuralların güncellenmesi şarttır**; aksi halde yeni kayıtlar "izin yok" hatası verir.
+
+1. Firebase Console > Firestore Database > **Kurallar**.
+2. Mevcut kurallardaki iki e-posta adresini bir kenara not edin.
+3. `firestore.rules` dosyasının tamamını yapıştırın; `members()` satırındaki iki örnek adresi kendi adreslerinizle değiştirin (küçük harfle) ve **Yayınla** deyin.
+4. Ardından yeni sürüm yayınlanır (GitHub `main` dalı). Eski kayıtlarınız (harcamalar, alışveriş listesi, isimler) olduğu gibi kalır ve yeni sürümde görünür; herhangi bir veri dönüştürmesi yapılmaz.
+
+Geri dönüş: `yedek-v1` dalında 1.0 sürümü durur. Sorun çıkarsa o dalın dosyaları `main`'e geri alınabilir; veriler etkilenmez.
+
+## Testler (geliştirici için)
+
+- Birim testleri: `node --test tests/finance.test.mjs tests/parser.test.mjs`
+- Kural testleri (Firebase Emulator, Java gerekir):
+  `npm i -D firebase@12 @firebase/rules-unit-testing firebase-tools`
+  `npx firebase emulators:exec --only firestore --project demo-cuzdan "node --test tests/rules.test.mjs"`
+- Uygulamayı emülatörle denemek: emülatörleri (firestore 8085, auth 9099) başlatıp `http://localhost:8080/?emu=1` adresini açın. Bu bağlantı yalnız yerel adreste çalışır, canlı sitede devre dışıdır.

@@ -1,14 +1,71 @@
 rules_version = '2';
+// Ortak Cüzdan 2.0 güvenlik kuralları
+// 1) Aşağıdaki iki adresi kendi adreslerinizle değiştirin (küçük harfle). Mevcut kurallarınızdaki listeyi aynen kullanın.
+// 2) Firebase Console → Firestore Database → Kurallar (Rules) sekmesine yapıştırıp Yayınla (Publish) deyin.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Yalnızca bu iki e-posta adresiyle giriş yapanlar verileri görebilir ve değiştirebilir.
-    // Aşağıdaki iki adresi kendi adreslerinizle değiştirin (küçük harfle).
+    function members() { return ['ilk@ornek.com', 'ikinci@ornek.com']; }
     function aile() {
-      return request.auth != null
-        && request.auth.token.email.lower() in ['ilk@ornek.com', 'ikinci@ornek.com'];
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.lower() in members();
     }
-    match /{koleksiyon}/{kayit} {
-      allow read, write: if aile() && koleksiyon in ['expenses', 'items', 'people'];
+    function me() { return request.auth.uid; }
+    function d() { return request.resource.data; }
+    // Kalıcı silme yalnız 30 günden uzun süre çöp kutusunda kalmış kayıtlar için
+    function purgeable() {
+      return resource.data.get('deleted', false) == true
+        && resource.data.get('deletedAt', 0) is int
+        && resource.data.get('deletedAt', 0) > 0
+        && resource.data.deletedAt < request.time.toMillis() - 2592000000;
+    }
+    function validTx() {
+      return d().k is int && d().k > 0 && d().k < 100000000000
+        && d().type in ['expense', 'refund', 'income', 'transfer', 'settle', 'saving', 'cardpay']
+        && d().date is string && d().date.size() == 10;
+    }
+    // Kaydı oluşturan kişi kendisi olmalı (yedekten geri yüklemede geri yükleyen kişi kayda işlenir)
+    function ownCreate() { return d().get('by', '') == me() || d().get('restoredBy', '') == me(); }
+    function byKept() { return d().get('by', '') == resource.data.get('by', ''); }
+
+    // Ortak işlemler
+    match /tx/{id} {
+      allow read: if aile();
+      allow create: if aile() && validTx() && ownCreate();
+      allow update: if aile() && validTx() && byKept();
+      allow delete: if aile() && purgeable();
+    }
+    // Eski sürümden kalan harcamalar (geriye dönük uyumluluk: okunur, düzenlenir)
+    match /expenses/{id} {
+      allow read: if aile();
+      allow create: if aile() && ownCreate();
+      allow update: if aile() && byKept();
+      allow delete: if aile() && purgeable();
+    }
+    // Ortak koleksiyonlar
+    match /{col}/{id} {
+      allow read: if aile() && col in ['items', 'lists', 'products', 'cats', 'bills', 'recur', 'cards', 'accounts', 'goals', 'people'];
+      allow create, update: if aile() && col in ['items', 'lists', 'products', 'cats', 'bills', 'recur', 'cards', 'accounts', 'goals'];
+      allow delete: if aile() && col in ['items', 'lists', 'products', 'cats', 'bills', 'recur', 'cards', 'accounts', 'goals'] && purgeable();
+    }
+    // Kişi profili: herkes yalnız kendi profilini yazar
+    match /people/{uid} {
+      allow create, update: if aile() && uid == me();
+    }
+    // Hane ayarları (bütçe, paylaşım modu)
+    match /household/{id} {
+      allow read, create, update: if aile() && id == 'main';
+    }
+    // Değişiklik geçmişi: yalnız eklenir, değiştirilemez ve silinemez
+    match /history/{id} {
+      allow read: if aile();
+      allow create: if aile() && d().by == me() && d().at is int;
+    }
+    // Kişisel tercihler ve gizli işlemler: yalnız sahibi görür
+    match /users/{uid} {
+      allow read, write: if aile() && uid == me();
+      match /tx/{id} {
+        allow read, write: if aile() && uid == me();
+      }
     }
   }
 }
