@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ortak Cüzdan</title>
+<meta name="theme-color" content="#e4002b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cüzdan">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f4f4f4,#1a1a1a);--red:#e4002b;--b:light-dark(#111,#f2f2f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{border-top:8px solid var(--red);padding:calc(14px + env(safe-area-inset-top)) 16px 10px;max-width:720px;margin:auto;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font-size:22px;font-stretch:112%;font-weight:800;margin:0;line-height:1.05}
+#who{font-size:13px;color:var(--mute);text-align:end}
+main{max-width:720px;margin:auto;padding:0 16px}
+section[hidden]{display:none}
+h2{font-size:15px;font-weight:700;margin:22px 0 8px}
+.month{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--ink);padding:6px 0}
+.month b{font-size:17px}
+.ib{width:44px;height:44px;border:0;background:none;font-size:22px;border-radius:50%}
+.ib:active{background:var(--soft)}
+.big{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;margin:14px 0 4px}
+.big div{padding:4px 0}.big>div+div{text-align:end}
+.big .n{font-size:clamp(30px,9vw,48px);font-weight:800;font-stretch:112%;line-height:1.05;font-variant-numeric:tabular-nums}
+.big .l{font-size:13px;color:var(--mute)}
+.split{display:flex;height:10px;margin:10px 0 4px;background:var(--soft)}
+.split i{display:block;height:100%}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:0}
+form.add{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin:16px 0;padding:14px;background:var(--soft)}
+form.add .full{grid-column:1/-1}
+input,select{width:100%;min-height:46px;font-size:16px;padding:10px 12px;border:1px solid var(--line);background:var(--bg);border-radius:0}
+input:focus,select:focus{border-color:var(--ink)}
+.amt{font-size:22px;font-weight:700}
+.row2{display:flex;gap:8px;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.chk input{width:22px;height:22px;min-height:0}
+.go{min-height:48px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px;padding:0 18px}
+.go:active{filter:brightness(.9)}
+.ghost{min-height:44px;border:1px solid var(--line);background:none;padding:0 14px}
+ul{list-style:none;margin:0;padding:0}
+.day{font-size:13px;color:var(--mute);padding:14px 0 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.ex{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:start;background:none;border-left:0;border-right:0;border-top:0}
+.ex .bar{align-self:stretch;border-radius:3px}
+.ex .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex .s{font-size:13px;color:var(--mute)}
+.ex .a{font-weight:700;font-variant-numeric:tabular-nums;font-size:17px}
+.empty{color:var(--mute);padding:28px 0;text-align:center}
+.it{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:56px}
+.it label{flex:1;display:flex;gap:12px;align-items:center;min-height:56px;cursor:pointer}
+.it input[type=checkbox]{width:26px;height:26px;min-height:0;accent-color:var(--red);flex:none}
+.it .nm{font-weight:600}
+.it .q{font-size:13px;color:var(--mute)}
+.it.done .nm{text-decoration:line-through;color:var(--mute)}
+.del{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;flex:none}
+.cats li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.cats .track{height:14px;background:var(--soft)}
+.cats .track i{display:block;height:100%;background:var(--ink)}
+.cats li:first-child .track i{background:var(--red)}
+.cats b{font-variant-numeric:tabular-nums}
+.debt{border-top:3px solid var(--ink);margin-top:18px;padding:14px 0;font-size:19px;font-weight:700;line-height:1.3}
+.debt small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:6px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;min-height:60px;font-size:14px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-top-color:var(--red)}
+nav svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet[hidden]{display:none}
+.sheet form{background:var(--bg);width:100%;max-width:720px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.sheet h3{margin:0;font-size:18px}
+.acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.danger{color:var(--red);border-color:var(--red)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:20}
+#toast[hidden]{display:none}
+#toast button{border:0;background:none;color:var(--red);font-weight:700;min-height:44px;padding:0 10px}
+#status{font-size:13px;color:var(--mute);padding:6px 0}
+.namebox{margin:24px 0;padding:14px;border:1px solid var(--line)}
+.namebox p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.sheet form{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.4}}}
+#login{max-width:420px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 20px 40px}
+#login[hidden],#app[hidden]{display:none}
+#login h1{font-size:40px;margin:18px 0 6px}
+#login p{color:var(--mute);margin:0 0 22px}
+#login form{display:grid;gap:10px}
+#login img{width:72px;height:72px;border-radius:16px}
+.link{border:0;background:none;color:var(--red);font-weight:600;min-height:44px;padding:0;text-align:start}
+#lerr{color:var(--red);font-size:14px;min-height:20px}
+.out{margin:8px 0 30px;width:100%}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <img src="icon-180.png" alt="">
+  <h1>Ortak Cüzdan</h1>
+  <p>Harcamalarınız ve alışveriş listeniz, ikiniz için.</p>
+  <form id="flogin">
+    <input id="l-mail" type="email" autocomplete="username" placeholder="E-posta" aria-label="E-posta" required>
+    <input id="l-pass" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" required>
+    <div id="lerr" role="alert"></div>
+    <button class="go" type="submit" id="l-go">Giriş yap</button>
+    <button class="link" type="button" id="l-reset">Şifremi unuttum</button>
+  </form>
+</div>
+<div id="app" hidden>
+<header><h1>Ortak cüzdan</h1><div id="who">Bağlanıyor…</div></header>
+<main>
+<div id="status"></div>
+
+<section id="v-exp">
+  <div class="month"><button class="ib" id="prev" aria-label="Önceki ay">‹</button><b id="mlabel"></b><button class="ib" id="next" aria-label="Sonraki ay">›</button></div>
+  <div class="big"><div><div class="n" id="tot">₺0</div><div class="l">bu ay toplam</div></div><div><div class="n" id="cnt">0</div><div class="l">harcama</div></div></div>
+  <div class="split" id="split"></div>
+  <div class="legend" id="legend"></div>
+
+  <form class="add" id="fadd" autocomplete="off">
+    <input class="amt" id="a-amt" inputmode="decimal" placeholder="Tutar ₺" aria-label="Tutar" required>
+    <select id="a-cat" aria-label="Kategori"></select>
+    <input class="full" id="a-note" placeholder="Açıklama (ör. Migros)" aria-label="Açıklama" maxlength="80">
+    <input id="a-date" type="date" aria-label="Tarih">
+    <label class="chk"><input type="checkbox" id="a-shared" checked> Ortak harcama</label>
+    <button class="go full" type="submit">Harcamayı ekle</button>
+  </form>
+
+  <ul id="elist"></ul>
+</section>
+
+<section id="v-list" hidden>
+  <form class="add" id="fitem" autocomplete="off">
+    <input class="full" id="i-name" placeholder="Ne lazım? (ör. süt)" aria-label="Ürün" maxlength="60" required>
+    <input id="i-qty" placeholder="Miktar (ör. 2 lt)" aria-label="Miktar" maxlength="20">
+    <button class="go" type="submit">Listeye ekle</button>
+  </form>
+  <h2 id="h-todo">Alınacaklar</h2>
+  <ul id="todo"></ul>
+  <div class="row2" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0" id="h-done">Alındı</h2><button class="ghost" id="clear">Alınanları temizle</button></div>
+  <ul id="done"></ul>
+</section>
+
+<section id="v-sum" hidden>
+  <div class="month"><button class="ib" id="prev2" aria-label="Önceki ay">‹</button><b id="mlabel2"></b><button class="ib" id="next2" aria-label="Sonraki ay">›</button></div>
+  <div class="debt" id="debt"></div>
+  <h2>Kategoriye göre</h2>
+  <ul class="cats" id="cats"></ul>
+  <h2>Kişiye göre</h2>
+  <ul class="cats" id="people"></ul>
+  <div class="namebox">
+    <p>Görünen adınız (eşinize böyle görünürsünüz)</p>
+    <form class="row2" id="fname"><input id="my-name" maxlength="24" placeholder="Adınız" aria-label="Görünen ad"><button class="ghost" type="submit">Kaydet</button></form>
+  </div>
+  <p id="acct" style="font-size:13px;color:var(--mute)"></p>
+  <button class="ghost out" id="logout">Çıkış yap</button>
+</section>
+</main>
+
+<nav>
+  <button data-v="exp" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Harcamalar</button>
+  <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Liste</button>
+  <button data-v="sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Özet</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <form id="fedit" autocomplete="off">
+    <h3>Harcamayı düzenle</h3>
+    <input class="amt" id="e-amt" inputmode="decimal" aria-label="Tutar" required>
+    <select id="e-cat" aria-label="Kategori"></select>
+    <input id="e-note" aria-label="Açıklama" maxlength="80" placeholder="Açıklama">
+    <input id="e-date" type="date" aria-label="Tarih">
+    <label class="chk"><input type="checkbox" id="e-shared"> Ortak harcama</label>
+    <div class="acts"><button type="button" class="ghost danger" id="e-del">Sil</button><span class="row2"><button type="button" class="ghost" id="e-cancel">Vazgeç</button><button class="go" type="submit">Kaydet</button></span></div>
+  </form>
+</div>
+
+</div>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo">Geri al</button></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
