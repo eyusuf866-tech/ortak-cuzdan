@@ -2,6 +2,7 @@
 farklar kullanıcıya bildirilir."""
 from __future__ import annotations
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.parsers.base_parser import ParseContext, ParsedRow
@@ -20,8 +21,12 @@ def calc_net(correct: int, wrong: int, divisor: int) -> Decimal:
     return (Decimal(correct) - Decimal(wrong) / Decimal(divisor)).quantize(Q3, ROUND_HALF_UP)
 
 
+_DEC = re.compile(r"(?<=\d)\.(?=\d)")
+
+
 def issue(level: str, code: str, message: str, field: str | None = None) -> dict:
-    return {"level": level, "code": code, "message": message, "field": field}
+    # Kullanıcıya gösterilen mesajda ondalık ayırıcı Türkçe (virgül); değerlerin kendisi değişmez
+    return {"level": level, "code": code, "message": _DEC.sub(",", message), "field": field}
 
 
 def is_placeholder_no(no: str | None) -> bool:
