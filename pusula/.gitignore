@@ -1,0 +1,16 @@
+# Kişisel veri ve gerçek sınav dosyaları ASLA depoya eklenmez
+*.pdf
+!backend/app/assets/**/*.pdf
+samples/*
+!samples/README.md
+storage/
+backups/
+*.xlsx
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+frontend/test-results/
+frontend/playwright-report/
