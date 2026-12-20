@@ -4,6 +4,8 @@
 #   curl -fsSLo kur.sh https://raw.githubusercontent.com/eyusuf866-tech/ortak-cuzdan/claude/stoic-babbage-j6s7qt/pusula/deploy/kur.sh
 #   bash kur.sh
 #
+# Güncelleme için:  bash /opt/pusula/deploy/kur.sh
+#
 # Yaptıkları: sistem güncellemesi, güvenlik duvarı, otomatik güvenlik güncellemeleri, Docker,
 # PUSULA'nın indirilmesi, .env (rastgele parolalarla), HTTPS ile başlatma, gece yedeği.
 # Tekrar çalıştırmak güvenlidir: var olan .env ve veriler korunur, kod güncellenir.
@@ -21,6 +23,7 @@ hata() { printf '\n\033[1;31mHATA: %s\033[0m\n' "$*" >&2; exit 1; }
 command -v apt-get >/dev/null || hata "Bu betik Ubuntu/Debian içindir."
 export DEBIAN_FRONTEND=noninteractive
 
+if [ -z "${PUSULA_GUNCEL_BETIK:-}" ]; then
 adim "1/7 Sistem güncelleniyor (birkaç dakika sürebilir)"
 apt-get update -q
 apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
@@ -40,6 +43,7 @@ if ! command -v docker >/dev/null; then
 fi
 docker --version
 docker compose version
+fi
 
 adim "4/7 PUSULA indiriliyor ($DAL)"
 if [ -d "$KOK/.git" ]; then
@@ -51,6 +55,15 @@ else
 fi
 ln -sfn "$KOK/pusula" "$UYG"
 cd "$UYG"
+# Betiğin kendisi de güncellenmiş olabilir: kalan adımları en yeni sürümüyle çalıştır
+if [ -z "${PUSULA_GUNCEL_BETIK:-}" ] && ! cmp -s "$0" "$UYG/deploy/kur.sh"; then
+  echo "Kurulum betiğinin yeni sürümüyle devam ediliyor..."
+  PUSULA_GUNCEL_BETIK=1 exec bash "$UYG/deploy/kur.sh"
+fi
+SURUM="0.$(git -C "$KOK" rev-list --count HEAD)"
+KOMIT="$(git -C "$KOK" rev-parse --short HEAD)"
+SURUM_TARIHI="$(git -C "$KOK" log -1 --format=%cd --date=format:%d.%m.%Y)"
+echo "Sürüm: Alfa v$SURUM ($KOMIT, $SURUM_TARIHI)"
 
 adim "5/7 Ayar dosyası (.env)"
 YENI_KURULUM=0
@@ -95,6 +108,8 @@ EOF
   set -a; . ./.env; set +a
 fi
 grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml' >> .env
+sed -i '/^PUSULA_VERSION=/d; /^PUSULA_COMMIT=/d; /^PUSULA_RELEASE_DATE=/d' .env
+printf 'PUSULA_VERSION=%s\nPUSULA_COMMIT=%s\nPUSULA_RELEASE_DATE=%s\n' "$SURUM" "$KOMIT" "$SURUM_TARIHI" >> .env
 
 adim "6/7 Uygulama derleniyor ve başlatılıyor (ilk seferde 5-15 dakika)"
 docker compose up -d --build
@@ -114,6 +129,7 @@ grep -q "alias pusula=" ~/.bashrc 2>/dev/null || \
   echo "alias pusula='docker compose --project-directory $UYG'" >> ~/.bashrc
 
 printf '\n\033[1;32m=== KURULUM TAMAM ===\033[0m\n'
+echo "Sürüm:   Alfa v$SURUM ($SURUM_TARIHI) — sitenin sol alt köşesinde ve giriş sayfasında görünür"
 echo "Adres:   https://$PUSULA_DOMAIN"
 echo "Giriş:   $PUSULA_ADMIN_EMAIL"
 if [ "$YENI_KURULUM" -eq 1 ]; then

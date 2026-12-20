@@ -21,6 +21,9 @@ Sonunda giriş adresini ve yönetici parolasını yazar. Alan adı yoksa `IP-ADR
 kullanılır; sonradan kendi alan adınıza geçmek için `.env` içindeki `PUSULA_DOMAIN` ve `PUSULA_PUBLIC_URL`
 satırlarını değiştirip `docker compose up -d` çalıştırmanız yeterlidir.
 
+**Güncelleme:** sunucuda `bash /opt/pusula/deploy/kur.sh` çalıştırın. Sitenin sol alt köşesinde ve giriş
+sayfasının altında **Alfa v0.N** yazar; her güncellemede bu numara artar.
+
 ## 0. Başlamadan önce
 
 **Öğrenci verisi hakkında.** Sisteme yükleyeceğiniz sınav sonuçları ve öğrenci bilgileri kişisel veridir ve kurumun

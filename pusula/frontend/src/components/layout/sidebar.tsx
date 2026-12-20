@@ -7,6 +7,7 @@ import { Tip } from "@/components/ui/tooltip";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { NAV } from "./nav";
+import { VersionTag } from "./version";
 
 export function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: { collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onClose: () => void }) {
   const pathname = usePathname();
@@ -70,6 +71,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onClose }: { collapse
             );
           })}
         </nav>
+        <VersionTag compact={collapsed} className={cn("border-t border-border px-4 py-2", collapsed && "px-0 text-center")} />
         <button
           onClick={onToggle}
           className="hidden h-10 items-center justify-center gap-2 border-t border-border text-xs text-muted hover:bg-surface-2 hover:text-text lg:flex cursor-pointer"

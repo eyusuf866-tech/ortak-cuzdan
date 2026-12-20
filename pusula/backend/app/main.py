@@ -54,3 +54,10 @@ for r in (auth, org, users, imports, students, exams, dashboard, alerts, guidanc
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/version")
+def version():
+    """Giriş gerektirmez: sitenin güncel olup olmadığını görmek için sürüm numarası."""
+    s = get_settings()
+    return {"version": s.version or None, "commit": s.commit or None, "date": s.release_date or None}

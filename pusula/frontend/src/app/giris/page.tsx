@@ -2,6 +2,7 @@
 
 import { Compass } from "lucide-react";
 import * as React from "react";
+import { VersionTag } from "@/components/layout/version";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
@@ -59,6 +60,7 @@ export default function LoginPage() {
           </Button>
         </form>
         <p className="mt-6 text-center text-[11px] text-muted">Öğrenci verileri kişisel veridir. Yalnızca yetkili kullanıcılar erişebilir.</p>
+        <VersionTag className="mt-2 text-center" />
       </div>
     </div>
   );

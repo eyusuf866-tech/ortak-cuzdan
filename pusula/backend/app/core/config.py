@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     storage_dir: Path = BASE_DIR / "storage"
     backup_dir: Path = BASE_DIR / "backups"
     max_upload_mb: int = 25
+    # Sürüm bilgisi: kurulum/güncelleme betiği (deploy/kur.sh) git geçmişinden doldurur
+    version: str = ""
+    commit: str = ""
+    release_date: str = ""
     cors_origins: str = "http://localhost:3000"
     # Yapay zekâ (isteğe bağlı). Anahtar yoksa istatistik tabanlı değerlendirme kullanılır.
     ai_provider: str = "none"  # none | anthropic | openai
