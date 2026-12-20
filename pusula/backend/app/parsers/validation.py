@@ -41,8 +41,7 @@ def validate_row(row: ParsedRow, ctx: ParseContext) -> dict:
         issues.append(issue("error", "missing_name", "Öğrenci adı okunamadı.", "name"))
     elif len(row.name.split()) < 2:
         issues.append(issue("warning", "single_word_name", "İsim tek kelimeden oluşuyor; soyadı eksik olabilir.", "name"))
-    if is_placeholder_no(row.student_no):
-        issues.append(issue("info", "placeholder_no", "Öğrenci numarası yok veya geçersiz (ör. 000000); eşleştirmede kullanılmayacak.", "student_no"))
+    # Öğrenci numarası kullanılmıyor (kurumda numara sistemi yok); numara için uyarı üretilmez.
 
     total_calc = Decimal("0")
     total_complete = True

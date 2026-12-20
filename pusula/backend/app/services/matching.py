@@ -1,11 +1,11 @@
 """Akıllı öğrenci eşleştirme.
 
-Öncelik:
-1. Geçerli ve doğrulanmış öğrenci numarası
-2. Daha önce kullanıcı tarafından onaylanmış isim (alias) eşleşmesi
-3. Merkez + eğitim yılı içinde benzersiz tam isim
-4. Normalleştirilmiş isim benzerliği (yalnızca ÖNERİ; asla otomatik birleştirilmez)
-5. Manuel kullanıcı onayı
+Öncelik (öğrenci numarası kullanılmaz):
+1. Daha önce kullanıcı tarafından onaylanmış isim (alias) eşleşmesi
+2. Merkez + eğitim yılı (+ seçilen gruplar) içinde benzersiz tam isim
+3. İsim benzerliği: en iyi aday %80 ve üzeri, ikinciden belirgin önde ve kayıtlı öğrencilerdendeyse otomatik eşleşir;
+   değilse öneri olarak gösterilir
+4. Manuel kullanıcı onayı
 """
 from __future__ import annotations
 
@@ -21,6 +21,9 @@ from app.parsers.validation import is_placeholder_no
 from app.services.textnorm import fold, normalize_name
 
 SUGGEST_THRESHOLD = 82.0
+# Bu benzerliğin üzerindeki tek ve belirgin aday (bu merkezin kayıtlı öğrencisiyse) otomatik eşleştirilir (kullanıcı isteği). Sonradan değiştirilebilir.
+AUTO_MATCH_THRESHOLD = 80.0
+AUTO_MATCH_MARGIN = 5.0
 # Yoklama listesindeki (merkez + yıl [+ grup]) öğrenciler için daha düşük eşik: optik form kaynaklı bozuk isimlerde
 # bile doğru kişi aday olarak gösterilsin. Bu yalnızca ÖNERİDİR; karar her zaman kullanıcıdadır.
 SCOPE_SUGGEST_THRESHOLD = 60.0
@@ -98,12 +101,12 @@ class StudentIndex:
     scope_ids: set[str]
 
     @classmethod
-    def build(cls, db: Session, center_id: int, academic_year_id: int, group_id: int | None = None) -> StudentIndex:
+    def build(cls, db: Session, center_id: int, academic_year_id: int, group_ids: list[int] | None = None) -> StudentIndex:
         students = {s.id: s for s in db.execute(select(Student).where(Student.deleted_at.is_(None))).scalars()}
         q = select(StudentEnrollment.student_id).where(
             StudentEnrollment.center_id == center_id, StudentEnrollment.academic_year_id == academic_year_id, StudentEnrollment.is_active.is_(True))
-        if group_id:
-            q = q.where(StudentEnrollment.group_id == group_id)
+        if group_ids:
+            q = q.where(StudentEnrollment.group_id.in_(group_ids))
         scope_ids = set(db.execute(q).scalars()) & set(students)
         by_no: dict[str, list[str]] = {}
         by_name_all: dict[str, list[str]] = {}
@@ -143,22 +146,8 @@ def match_row(index: StudentIndex, name: str | None, student_no: str | None) -> 
         return MatchResult("new", note="İsim yok")
     norm = normalize_name(name)
 
-    # 1. Doğrulanmış öğrenci numarası
-    if student_no and not is_placeholder_no(student_no):
-        ids = index.by_no.get(student_no.strip(), [])
-        verified = [i for i in ids if index.students[i].student_no_verified]
-        if len(verified) == 1:
-            s = index.students[verified[0]]
-            sim = fuzz.token_sort_ratio(norm, s.normalized_name)
-            if sim >= 70:
-                return MatchResult("matched", s.id, "student_no", [index.cand(s.id, 100, "Öğrenci numarası")])
-            return MatchResult("suspect", None, None, [index.cand(s.id, sim, "Numara aynı, isim farklı")],
-                               note="Öğrenci numarası eşleşti ancak isim belirgin şekilde farklı.")
-        if ids:
-            cands = [index.cand(i, fuzz.token_sort_ratio(norm, index.students[i].normalized_name), "Öğrenci numarası (doğrulanmamış)") for i in ids]
-            best = max(cands, key=lambda c: c["score"])
-            if len(ids) == 1 and best["score"] >= 95:
-                return MatchResult("matched", best["student_id"], "student_no+name", cands)
+    # Öğrenci numarası kullanılmaz: kurumda numara sistemi yok, sonuç belgelerinde de çoğunlukla 00000 yazar.
+    _ = student_no
 
     # 2. Onaylanmış isim alternatifi
     alias_ids = index.by_alias.get(norm, set())
@@ -191,6 +180,13 @@ def match_row(index: StudentIndex, name: str | None, student_no: str | None) -> 
     # Yoklamadakiler öne; aynı puanda yoklamadaki önce
     cands.sort(key=lambda c: (-(c["score"] + (8 if c["in_scope"] else 0)), not c["in_scope"]))
     if cands:
+        top = cands[0]
+        second = cands[1]["score"] if len(cands) > 1 else 0.0
+        # Yalnızca bu merkez/yıl (ve seçilen gruplar) içindeki kayıtlı öğrenciyle otomatik eşleşir; başka merkezdeki
+        # aynı/benzer isim farklı bir kişi olabilir, orada yalnızca öneri yapılır.
+        if top["score"] >= AUTO_MATCH_THRESHOLD and top["score"] - second >= AUTO_MATCH_MARGIN and top["in_scope"]:
+            return MatchResult("matched", top["student_id"], "similar_name", cands[:5],
+                               note=f"İsim birebir aynı değil; %{top['score']:.0f} benzerlikle {top['full_name']} ile otomatik eşleştirildi. Yanlışsa değiştirin.")
         note = "Benzer isimli kayıt(lar) bulundu. Eşleştirmeyi onaylayın veya yeni öğrenci oluşturun."
         if index.scope_ids and cands[0]["in_scope"]:
             note = f"Kayıtlı öğrencilerde birebir aynı isim yok. En olası kişi: {cands[0]['full_name']}. Onaylayın veya başka birini seçin."

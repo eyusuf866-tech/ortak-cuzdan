@@ -182,7 +182,6 @@ export function PreviewGrid({ batch, rows, setRows, summary, setSummary, editabl
               <th className="px-2 py-2 text-left font-medium">#</th>
               <th className="px-2 py-2 text-left font-medium">Sf/Sat</th>
               <th className="min-w-48 px-2 py-2 text-left font-medium">Ad soyad</th>
-              <th className="px-2 py-2 text-left font-medium">No</th>
               <th className="px-2 py-2 text-left font-medium">Grup</th>
               {subjects.map((s) => <th key={s.code} className="px-2 py-2 text-right font-medium" title={`${s.name} · D/Y · net`}>{s.name.split(" ")[0]}</th>)}
               <th className="px-2 py-2 text-right font-medium">Top. net</th>
@@ -215,7 +214,6 @@ export function PreviewGrid({ batch, rows, setRows, summary, setSummary, editabl
                   <td className={cn("px-1 py-1", errFields.has("name") && "ring-1 ring-inset ring-warning")}>
                     <EditCell value={d.name ?? ""} disabled={!editable} onSave={saveField(r, "name")} display={<>{d.name || <span className="text-danger">Okunamadı</span>}{r.edited && <span className="ml-1 text-[10px] text-primary">düzeltildi</span>}</>} />
                   </td>
-                  <td className="px-1 py-1 text-xs"><EditCell value={d.student_no ?? ""} disabled={!editable} onSave={saveField(r, "student_no")} /></td>
                   <td className="px-2 py-1 text-xs text-muted">{d.group_label || "—"}</td>
                   {subjects.map((s) => {
                     const v = d.subjects?.[s.code];

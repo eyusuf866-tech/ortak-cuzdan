@@ -110,7 +110,6 @@ export function RowPanel({ batch, row, onClose, onRow, editable }: { batch: Batc
           )}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Ad soyad" className="col-span-2"><Input disabled={!editable} value={draft.name ?? ""} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
-            <Field label="Öğrenci no"><Input disabled={!editable} value={draft.student_no ?? ""} onChange={(e) => setDraft({ ...draft, student_no: e.target.value })} /></Field>
             <Field label="Grup (PDF)"><Input disabled={!editable} value={draft.group_label ?? ""} onChange={(e) => setDraft({ ...draft, group_label: e.target.value })} /></Field>
             <Field label="Toplam net (PDF)" hint={d.computed?.total_net ? `Hesaplanan: ${fmtNum(d.computed.total_net)}` : undefined}>
               <Input disabled={!editable} inputMode="decimal" value={draft.total_net ?? ""} onChange={(e) => setDraft({ ...draft, total_net: e.target.value })} />

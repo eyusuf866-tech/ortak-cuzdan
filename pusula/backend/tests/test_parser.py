@@ -68,7 +68,7 @@ def test_validation_flags_clamped_nets_but_all_rows_valid(parsed):
         statuses.add(row_status(r.issues))
         codes |= {i["code"] for i in r.issues}
     assert statuses == {"ok"}
-    assert "placeholder_no" in codes
+    assert "placeholder_no" not in codes  # numara kullanılmıyor, uyarı üretilmez
 
 
 def test_missing_cell_does_not_shift_columns(tmp_path):
@@ -102,3 +102,19 @@ def test_unrecognized_pdf_raises(tmp_path):
     page.insert_text((72, 72), "Bu bir sınav sonuç listesi değildir. " * 5)
     with pytest.raises(UnrecognizedFormat):
         parse_auto(doc, CTX)
+
+
+def test_form_name_score_handles_optical_form_errors():
+    """Optik formdan gelen bozuk isimler doğru kişiye yüksek, başka kişiye düşük puan almalı (sentetik isimler)."""
+    from app.services.matching import AUTO_MATCH_THRESHOLD, form_name_score
+    from app.services.textnorm import normalize_name as n
+
+    good = [("AYŞE NUR KARAKOYUN", "Ayşe Nur Karakoyunlu"),  # kesilmiş soyad
+            ("F ZEYNEP DEMİRTAŞ", "Fatma Zeynep Demirtaş"),  # baş harf
+            ("ALİRIZA TOPRAK", "Ali Rıza Toprak"),  # bitişik ad
+            ("EMRE * OKSAL", "Emre Koksal"),  # okunamayan kutu
+            ("MEHMET ALİ YILDIRIM", "Mehmet Ali Yıldırım")]  # üç isim
+    for raw, real in good:
+        assert form_name_score(raw, n(real)) >= AUTO_MATCH_THRESHOLD, (raw, real)
+    assert form_name_score("AYŞE NUR KARAKOYUN", n("Ayşe Toprak")) < AUTO_MATCH_THRESHOLD
+    assert form_name_score("MEHMET ALİ YILDIRIM", n("Ali Yıldırım")) < form_name_score("MEHMET ALİ YILDIRIM", n("Mehmet Ali Yıldırım"))

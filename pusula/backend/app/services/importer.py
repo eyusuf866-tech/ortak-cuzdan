@@ -33,7 +33,7 @@ from app.parsers import generic_table_parser, parser_registry
 from app.parsers.base_parser import ParseContext, ParsedRow, ParsedSubject, SubjectDef, UnrecognizedFormat
 from app.parsers.numbers import parse_decimal, parse_int
 from app.parsers.subjects import DEFAULT_SUBJECTS, LEGACY_SUBJECTS
-from app.parsers.validation import is_placeholder_no, row_status, validate_row
+from app.parsers.validation import row_status, validate_row
 from app.services.matching import StudentIndex, match_row
 from app.services.textnorm import normalize_name, search_key, split_name, tr_title
 
@@ -76,9 +76,28 @@ def _evaluate(row_model: ImportRow, ctx: ParseContext, parser_issues: list[dict]
     row_model.issues = pr.issues
 
 
+def meta_group_ids(meta: dict) -> list[int]:
+    """Sınava giren gruplar. Mezun ve 12. sınıf aynı sınava girebilir: birden çok grup seçilebilir."""
+    ids = [int(g) for g in (meta.get("group_ids") or []) if g]
+    if not ids and meta.get("group_id"):
+        ids = [int(meta["group_id"])]
+    return ids
+
+
 def _index_for(db: Session, meta: dict) -> StudentIndex:
-    gid = int(meta["group_id"]) if meta.get("group_id") else None
-    return StudentIndex.build(db, int(meta["center_id"]), int(meta["academic_year_id"]), gid)
+    return StudentIndex.build(db, int(meta["center_id"]), int(meta["academic_year_id"]), meta_group_ids(meta))
+
+
+def rematch(db: Session, batch: ImportBatch) -> None:
+    """Grup seçimi değişince karar verilmemiş / otomatik satırları yeniden eşleştirir. Elle verilen kararlar korunur."""
+    index = _index_for(db, batch.exam_meta)
+    rows = db.execute(select(ImportRow).where(ImportRow.batch_id == batch.id)).scalars().all()
+    manual = set(db.execute(select(MatchingReview.import_row_id).where(MatchingReview.import_row_id.in_([r.id for r in rows]))).scalars())
+    for r in rows:
+        if r.id not in manual and r.decision in ("pending", "new", "match"):
+            _apply_match(r, index)
+    _mark_duplicates(rows)
+    batch.summary = summarize(db, batch)
 
 
 def _apply_match(row_model: ImportRow, index: StudentIndex) -> None:
@@ -416,7 +435,8 @@ def commit_batch(db: Session, batch: ImportBatch, user_id: str) -> dict:
         clamped_any = False
         attended: set[str] = set()
         # Kayıt (merkez/yıl/grup) olmayan öğrenci için grup: sınav bilgisinde seçilen grup, yoksa sınav türünün ailesindeki ilk aktif grup
-        default_group_id = int(meta["group_id"]) if meta.get("group_id") else db.execute(
+        gids = meta_group_ids(meta)
+        default_group_id = int(meta["new_student_group_id"]) if meta.get("new_student_group_id") else gids[0] if gids else db.execute(
             select(Group.id).where(Group.exam_family == exam_type.family, Group.is_active.is_(True)).order_by(Group.id)).scalars().first() or db.execute(
             select(Group.id).where(Group.is_active.is_(True)).order_by(Group.id)).scalars().first()
         for r in rows:
@@ -426,10 +446,8 @@ def commit_batch(db: Session, batch: ImportBatch, user_id: str) -> dict:
             if r.decision == "new":
                 full = tr_title(" ".join((d.get("name") or "").split()))
                 first, last = split_name(full)
-                no = (d.get("student_no") or "").strip() or None
                 st = Student(first_name=first, last_name=last, full_name=full, normalized_name=normalize_name(full),
-                             search_text=search_key(full, no if no and not is_placeholder_no(no) else None),
-                             student_no=no if no and not is_placeholder_no(no) else None)
+                             search_text=search_key(full), student_no=None)
                 db.add(st)
                 db.flush()
                 created_students.append(st.id)
@@ -473,10 +491,10 @@ def commit_batch(db: Session, batch: ImportBatch, user_id: str) -> dict:
                                      raw_net=parse_decimal(sv.get("net")), calc_net=parse_decimal(cv.get("net")),
                                      raw_percent=parse_decimal(sv.get("percent")), calc_percent=parse_decimal(cv.get("percent"))))
         exam.clamp_negative_subject_net = clamped_any
-        if meta.get("expected_from_roster") and meta.get("group_id"):
+        if meta.get("expected_from_roster") and gids:
             roster = db.execute(select(StudentEnrollment.student_id).where(
                 StudentEnrollment.academic_year_id == exam.academic_year_id, StudentEnrollment.center_id == exam.center_id,
-                StudentEnrollment.group_id == exam.group_id, StudentEnrollment.is_active.is_(True),
+                StudentEnrollment.group_id.in_(gids), StudentEnrollment.is_active.is_(True),
                 *( [StudentEnrollment.class_id == exam.class_id] if exam.class_id else []))).scalars().all()
             for sid in set(roster) | attended:
                 db.add(ExamParticipant(exam_id=exam.id, student_id=sid, status="attended" if sid in attended else "absent"))

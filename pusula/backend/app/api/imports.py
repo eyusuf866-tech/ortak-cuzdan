@@ -103,7 +103,10 @@ def update_meta(bid: str, body: MetaIn, user: User = Depends(require("imports.ma
     if b.status not in ("parsed", "needs_mapping"):
         raise HTTPException(409, "Bu aktarım artık düzenlenemez.")
     protected = {"exam_type_id", "center_id", "academic_year_id"}
+    before = importer.meta_group_ids(b.exam_meta)
     b.exam_meta = {**b.exam_meta, **{k: v for k, v in body.meta.items() if k not in protected}}
+    if b.status == "parsed" and importer.meta_group_ids(b.exam_meta) != before:
+        importer.rematch(db, b)
     db.commit()
     return batch_json(b)
 
