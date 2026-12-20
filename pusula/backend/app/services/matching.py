@@ -20,13 +20,13 @@ from app.models import Student, StudentAlias, StudentEnrollment
 from app.parsers.validation import is_placeholder_no
 from app.services.textnorm import fold, normalize_name
 
-SUGGEST_THRESHOLD = 82.0
+SUGGEST_THRESHOLD = 85.0
 # Bu benzerliğin üzerindeki tek ve belirgin aday (bu merkezin kayıtlı öğrencisiyse) otomatik eşleştirilir (kullanıcı isteği). Sonradan değiştirilebilir.
 AUTO_MATCH_THRESHOLD = 80.0
 AUTO_MATCH_MARGIN = 5.0
 # Yoklama listesindeki (merkez + yıl [+ grup]) öğrenciler için daha düşük eşik: optik form kaynaklı bozuk isimlerde
 # bile doğru kişi aday olarak gösterilsin. Bu yalnızca ÖNERİDİR; karar her zaman kullanıcıdadır.
-SCOPE_SUGGEST_THRESHOLD = 60.0
+SCOPE_SUGGEST_THRESHOLD = 70.0
 
 
 def _form_tokens(raw: str) -> list[str]:
@@ -36,48 +36,74 @@ def _form_tokens(raw: str) -> list[str]:
     return [t for t in s.split() if t]
 
 
+def _token_weight(e: str, t: str) -> float:
+    """Bir form parçasının hedef isim parçasına uyma derecesi (0-1)."""
+    if e == t:
+        return 1.0
+    if "*" in e:
+        pat = "".join(".{0,2}" if ch == "*" else re.escape(ch) for ch in e)
+        return 0.9 if len(e.replace("*", "")) >= 2 and re.fullmatch(pat, t) else 0.0
+    if len(e) >= 3 and t.startswith(e):
+        return 0.9  # kutu sınırı yüzünden kesilmiş: KILIN → KILINÇ
+    if len(e) == 1 and t.startswith(e):
+        return 0.6  # baş harf: F → FATMA
+    # Yazım farkı: aynı harfle başlayan, neredeyse aynı parça (AHMET/MEHMET gibi farklı isimler sayılmaz)
+    if len(e) >= 4 and e[0] == t[0] and fuzz.ratio(e, t) >= 88:
+        return 0.7
+    return 0.0
+
+
 def form_name_score(raw: str, target_norm: str) -> float:
-    """Optik form hatalarına dayanıklı isim benzerliği (0-100).
+    """Optik form hatalarına dayanıklı, ama farklı kişileri benzer saymayan isim benzerliği (0-100).
 
     Sınav sonuç belgelerindeki isimler optik formdan gelir ve şu hataları içerebilir:
     - kutu sınırı yüzünden kesilmiş soyad: 'ZEYNEP YAREN KILIN' ↔ 'ZEYNEP YAREN KILINÇ'
     - baş harfe indirgenmiş ad: 'F BETÜL ARVAS' ↔ 'FATMA BETÜL ARVAS'
-    - boş bırakılmış ad: 'RECEPOĞLU' ↔ 'AHMET RECEPOĞLU'
+    - boş bırakılmış ad: 'RECEPOĞLU' ↔ 'AHMET RECEPOĞLU' (yalnızca öneri)
     - bitişik yazılmış iki ad: 'KADİRSALİH KANBAK' ↔ 'KADİR SALİH KANBAK'
     - okunamayan kutu: 'EFE * LÇOK'
+
+    Kurallar: parçalar sırayla eşleştirilir; SOYAD eşleşmezse benzerlik düşük kalır. Formdaki fazla parçalar
+    (ör. hedefte olmayan bir ad) puanı düşürür. Yalnızca ad ya da yalnızca soyad aynı olan iki kişi benzer sayılmaz.
     """
     norm = normalize_name(raw)
     if not norm or not target_norm:
         return 0.0
     comp, tcomp = norm.replace(" ", ""), target_norm.replace(" ", "")
-    best = max(fuzz.token_sort_ratio(norm, target_norm), fuzz.ratio(comp, tcomp))
-    toks = _form_tokens(raw)
-    # Okunamayan kutular: '*' en fazla iki harf yerine geçebilir, sondaki kesilmeye izin verilir
-    if any("*" in t for t in toks):
-        pattern = "".join(".{0,2}" if ch == "*" else re.escape(ch) for ch in "".join(toks))
-        if len(pattern.replace(".{0,2}", "")) >= 5 and re.match(pattern, tcomp):
-            best = max(best, 92.0)
-        toks = [t for t in (x.replace("*", "") for x in toks) if t]
-    # Kesilme / baş harf / eksik ad: her parça, hedefteki sıradaki bir parçanın başı olmalı
+    if comp == tcomp:
+        return 100.0
+    # Tek başına duran okunamayan kutu (*) sonraki parçanın başına eklenir: 'EFE * LÇOK' → EFE, *LÇOK
+    etoks: list[str] = []
+    pending = ""
+    for t in _form_tokens(raw):
+        if not t.strip("*"):
+            pending += t
+            continue
+        etoks.append(pending + t)
+        pending = ""
     ttoks = target_norm.split()
-    j, matched_chars = 0, 0
-    ok = bool(toks)
-    for t in toks:
-        while j < len(ttoks) and not ttoks[j].startswith(t):
-            j += 1
-        if j == len(ttoks):
-            ok = False
-            break
-        matched_chars += len(t)
-        j += 1
-    long_enough = sum(len(t) for t in toks if len(t) >= 3) >= 6
-    if ok and long_enough:
-        coverage = matched_chars / max(1, len(tcomp))
-        best = max(best, 70.0 + 25.0 * coverage)
-    # Soyad kesilmiş ama parçalar bitişik okunmuş olabilir
-    if len(comp) >= 8 and tcomp.startswith(comp):
-        best = max(best, 70.0 + 25.0 * len(comp) / len(tcomp))
-    return round(min(best, 100.0), 1)
+    if not etoks or not ttoks:
+        return 0.0
+    # Sıralı hizalama (dinamik programlama): her form parçası en fazla bir hedef parçasıyla
+    n, m = len(etoks), len(ttoks)
+    best = [[0.0] * (m + 1) for _ in range(n + 1)]
+    surname_ok = [[False] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            cands = [(best[i + 1][j], surname_ok[i + 1][j]), (best[i][j + 1], surname_ok[i][j + 1])]
+            w = _token_weight(etoks[i], ttoks[j])
+            if w > 0:
+                cands.append((best[i + 1][j + 1] + w * len(ttoks[j]), surname_ok[i + 1][j + 1] or j == m - 1))
+            best[i][j], surname_ok[i][j] = max(cands)
+    matched, surname = best[0][0], surname_ok[0][0]
+    exam_chars = sum(len(t.replace("*", "")) + t.count("*") for t in etoks)
+    score = 100.0 * matched / max(len(tcomp), exam_chars)
+    if not surname:
+        return round(min(score, 40.0), 1)
+    # Formda ad tamamen boş, yalnızca soyad var ve birebir aynı: zayıf öneri
+    if n == 1 and _token_weight(etoks[0], ttoks[-1]) == 1.0:
+        score = max(score, 72.0)
+    return round(min(score, 99.0), 1)
 
 
 @dataclass

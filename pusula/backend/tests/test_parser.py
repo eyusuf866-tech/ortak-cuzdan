@@ -118,3 +118,14 @@ def test_form_name_score_handles_optical_form_errors():
         assert form_name_score(raw, n(real)) >= AUTO_MATCH_THRESHOLD, (raw, real)
     assert form_name_score("AYŞE NUR KARAKOYUN", n("Ayşe Toprak")) < AUTO_MATCH_THRESHOLD
     assert form_name_score("MEHMET ALİ YILDIRIM", n("Ali Yıldırım")) < form_name_score("MEHMET ALİ YILDIRIM", n("Mehmet Ali Yıldırım"))
+
+
+def test_different_people_are_not_suggested():
+    """Yalnızca adı ya da yalnızca soyadı aynı olan farklı kişiler öneri eşiğinin altında kalmalı."""
+    from app.services.matching import SCOPE_SUGGEST_THRESHOLD, form_name_score
+    from app.services.textnorm import normalize_name as n
+
+    for raw, other in [("AHMET KAYA", "Mehmet Kaya"), ("ELİF YILMAZ", "Elif Kaya"), ("BURAK YILMAZ", "Ayşe Yılmaz"),
+                       ("ZEYNEP YAREN KILIN", "Zeynep Altın"), ("NUR ASLAN", "Muhammed Ali Aslan"), ("EFE * LÇOK", "Efe Kaya"),
+                       ("MUHAMMED ALİ ASLAN", "Ali Aslan")]:
+        assert form_name_score(raw, n(other)) < SCOPE_SUGGEST_THRESHOLD, (raw, other)
