@@ -16,6 +16,18 @@ GROUPS = [("8. sınıf LGS", "LGS"), ("12. sınıf YKS", "YKS"), ("Mezun YKS", "
 EXAM_TYPES = [("LGS", "LGS", "LGS"), ("TYT", "TYT", "YKS"), ("AYT", "AYT", "YKS"), ("YDT", "YDT", "YKS"), ("BRANS", "Branş denemesi", "ANY")]
 BRANS_SUBJECTS = [("turkce", "Türkçe", 20), ("matematik", "Matematik", 20), ("fen", "Fen Bilimleri", 20), ("sosyal", "Sosyal Bilgiler", 20), ("ingilizce", "İngilizce", 20)]
 
+# Eski sürümde tek kalem tanımlanan dersler. Hiç sonuç kaydı yoksa kaldırılır; varsa geçmiş veri bozulmasın diye kalır.
+LEGACY_SUBJECTS = {"TYT": ["sosyal", "fen"]}
+SUBJECT_REF_TABLES = ("exam_subjects", "subject_results", "student_goals", "learning_outcomes")
+
+
+def _subject_in_use(db: Session, subject_id: int) -> bool:
+    from sqlalchemy import text as sqltext
+    for tbl in SUBJECT_REF_TABLES:
+        if db.execute(sqltext(f"SELECT 1 FROM {tbl} WHERE subject_id = :i LIMIT 1"), {"i": subject_id}).first():
+            return True
+    return False
+
 
 def seed(db: Session, with_admin: bool = True) -> None:
     perms = {p.code: p for p in db.execute(select(Permission)).scalars()}
@@ -52,10 +64,19 @@ def seed(db: Session, with_admin: bool = True) -> None:
             db.flush()
         defs = DEFAULT_SUBJECTS.get(code)
         items = [(d.code, d.name, d.question_count) for d in defs] if defs else BRANS_SUBJECTS
-        existing = {s.code for s in db.execute(select(Subject).where(Subject.exam_type_id == et.id)).scalars()}
+        current = {s.code: s for s in db.execute(select(Subject).where(Subject.exam_type_id == et.id)).scalars()}
+        if code in LEGACY_SUBJECTS:
+            for old_code in LEGACY_SUBJECTS[code]:
+                old = current.get(old_code)
+                if old is not None and not _subject_in_use(db, old.id):
+                    db.delete(old)
+                    del current[old_code]
+            db.flush()
         for i, (scode, sname, q) in enumerate(items):
-            if scode not in existing:
+            if scode not in current:
                 db.add(Subject(exam_type_id=et.id, code=scode, name=sname, default_question_count=q, display_order=i))
+            elif defs:
+                current[scode].display_order = i
     if with_admin:
         s = get_settings()
         if not db.execute(select(User).where(User.email == s.admin_email)).scalar_one_or_none():

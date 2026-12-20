@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from rapidfuzz import fuzz
@@ -17,9 +18,63 @@ from sqlalchemy.orm import Session
 
 from app.models import Student, StudentAlias, StudentEnrollment
 from app.parsers.validation import is_placeholder_no
-from app.services.textnorm import compact_name, normalize_name
+from app.services.textnorm import fold, normalize_name
 
 SUGGEST_THRESHOLD = 82.0
+# Yoklama listesindeki (merkez + yıl [+ grup]) öğrenciler için daha düşük eşik: optik form kaynaklı bozuk isimlerde
+# bile doğru kişi aday olarak gösterilsin. Bu yalnızca ÖNERİDİR; karar her zaman kullanıcıdadır.
+SCOPE_SUGGEST_THRESHOLD = 60.0
+
+
+def _form_tokens(raw: str) -> list[str]:
+    """Optik formdan gelen ismi parçalar; okunamayan kutu işaretini (*) korur."""
+    s = fold(raw or "")
+    s = re.sub(r"[^A-Z0-9* ]+", " ", s)
+    return [t for t in s.split() if t]
+
+
+def form_name_score(raw: str, target_norm: str) -> float:
+    """Optik form hatalarına dayanıklı isim benzerliği (0-100).
+
+    Sınav sonuç belgelerindeki isimler optik formdan gelir ve şu hataları içerebilir:
+    - kutu sınırı yüzünden kesilmiş soyad: 'ZEYNEP YAREN KILIN' ↔ 'ZEYNEP YAREN KILINÇ'
+    - baş harfe indirgenmiş ad: 'F BETÜL ARVAS' ↔ 'FATMA BETÜL ARVAS'
+    - boş bırakılmış ad: 'RECEPOĞLU' ↔ 'AHMET RECEPOĞLU'
+    - bitişik yazılmış iki ad: 'KADİRSALİH KANBAK' ↔ 'KADİR SALİH KANBAK'
+    - okunamayan kutu: 'EFE * LÇOK'
+    """
+    norm = normalize_name(raw)
+    if not norm or not target_norm:
+        return 0.0
+    comp, tcomp = norm.replace(" ", ""), target_norm.replace(" ", "")
+    best = max(fuzz.token_sort_ratio(norm, target_norm), fuzz.ratio(comp, tcomp))
+    toks = _form_tokens(raw)
+    # Okunamayan kutular: '*' en fazla iki harf yerine geçebilir, sondaki kesilmeye izin verilir
+    if any("*" in t for t in toks):
+        pattern = "".join(".{0,2}" if ch == "*" else re.escape(ch) for ch in "".join(toks))
+        if len(pattern.replace(".{0,2}", "")) >= 5 and re.match(pattern, tcomp):
+            best = max(best, 92.0)
+        toks = [t for t in (x.replace("*", "") for x in toks) if t]
+    # Kesilme / baş harf / eksik ad: her parça, hedefteki sıradaki bir parçanın başı olmalı
+    ttoks = target_norm.split()
+    j, matched_chars = 0, 0
+    ok = bool(toks)
+    for t in toks:
+        while j < len(ttoks) and not ttoks[j].startswith(t):
+            j += 1
+        if j == len(ttoks):
+            ok = False
+            break
+        matched_chars += len(t)
+        j += 1
+    long_enough = sum(len(t) for t in toks if len(t) >= 3) >= 6
+    if ok and long_enough:
+        coverage = matched_chars / max(1, len(tcomp))
+        best = max(best, 70.0 + 25.0 * coverage)
+    # Soyad kesilmiş ama parçalar bitişik okunmuş olabilir
+    if len(comp) >= 8 and tcomp.startswith(comp):
+        best = max(best, 70.0 + 25.0 * len(comp) / len(tcomp))
+    return round(min(best, 100.0), 1)
 
 
 @dataclass
@@ -43,10 +98,13 @@ class StudentIndex:
     scope_ids: set[str]
 
     @classmethod
-    def build(cls, db: Session, center_id: int, academic_year_id: int) -> StudentIndex:
+    def build(cls, db: Session, center_id: int, academic_year_id: int, group_id: int | None = None) -> StudentIndex:
         students = {s.id: s for s in db.execute(select(Student).where(Student.deleted_at.is_(None))).scalars()}
-        scope_ids = set(db.execute(select(StudentEnrollment.student_id).where(
-            StudentEnrollment.center_id == center_id, StudentEnrollment.academic_year_id == academic_year_id)).scalars())
+        q = select(StudentEnrollment.student_id).where(
+            StudentEnrollment.center_id == center_id, StudentEnrollment.academic_year_id == academic_year_id, StudentEnrollment.is_active.is_(True))
+        if group_id:
+            q = q.where(StudentEnrollment.group_id == group_id)
+        scope_ids = set(db.execute(q).scalars()) & set(students)
         by_no: dict[str, list[str]] = {}
         by_name_all: dict[str, list[str]] = {}
         by_name_scope: dict[str, list[str]] = {}
@@ -84,7 +142,6 @@ def match_row(index: StudentIndex, name: str | None, student_no: str | None) -> 
     if not name:
         return MatchResult("new", note="İsim yok")
     norm = normalize_name(name)
-    comp = compact_name(name)
 
     # 1. Doğrulanmış öğrenci numarası
     if student_no and not is_placeholder_no(student_no):
@@ -120,14 +177,24 @@ def match_row(index: StudentIndex, name: str | None, student_no: str | None) -> 
         return MatchResult("suspect", None, None, [index.cand(i, 100, "Aynı isimde birden çok öğrenci") for i in scope_same],
                            note="Bu merkezde aynı isimde birden fazla öğrenci var. Doğru öğrenciyi seçin.")
 
-    # 4. Benzerlik (öneri)
+    # 4. Benzerlik (öneri). Yoklamadaki öğrenciler optik form hatalarına dayanıklı ölçüyle, daha düşük eşikle aranır.
     cands: list[dict] = []
     for sid, s in index.students.items():
-        sc = max(fuzz.token_sort_ratio(norm, s.normalized_name), fuzz.ratio(comp, s.normalized_name.replace(" ", "")))
-        if sc >= SUGGEST_THRESHOLD:
-            method = "Tam isim (başka merkez/yıl)" if s.normalized_name == norm else "İsim benzerliği"
+        in_scope = sid in index.scope_ids
+        sc = form_name_score(name, s.normalized_name)
+        if sc >= (SCOPE_SUGGEST_THRESHOLD if in_scope else SUGGEST_THRESHOLD):
+            if s.normalized_name == norm:
+                method = "Tam isim (başka merkez/yıl)"
+            else:
+                method = "Yoklamadaki benzer isim" if in_scope else "İsim benzerliği"
             cands.append(index.cand(sid, sc, method))
-    cands.sort(key=lambda c: (-c["score"], not c["in_scope"]))
+    # Yoklamadakiler öne; aynı puanda yoklamadaki önce
+    cands.sort(key=lambda c: (-(c["score"] + (8 if c["in_scope"] else 0)), not c["in_scope"]))
     if cands:
-        return MatchResult("suspect", None, None, cands[:5], note="Benzer isimli kayıt(lar) bulundu. Eşleştirmeyi onaylayın veya yeni öğrenci oluşturun.")
+        note = "Benzer isimli kayıt(lar) bulundu. Eşleştirmeyi onaylayın veya yeni öğrenci oluşturun."
+        if index.scope_ids and cands[0]["in_scope"]:
+            note = f"Yoklamada birebir aynı isim yok. En olası kişi: {cands[0]['full_name']}. Onaylayın veya başka birini seçin."
+        return MatchResult("suspect", None, None, cands[:5], note=note)
+    if index.scope_ids:
+        return MatchResult("suspect", None, None, [], note="Yoklama listesinde bu isme benzeyen öğrenci bulunamadı. Yeni öğrenci olarak ekleyin, atlayın veya sonra inceleyin.")
     return MatchResult("new")

@@ -72,6 +72,11 @@ def _evaluate(row_model: ImportRow, ctx: ParseContext, parser_issues: list[dict]
     row_model.issues = pr.issues
 
 
+def _index_for(db: Session, meta: dict) -> StudentIndex:
+    gid = int(meta["group_id"]) if meta.get("group_id") else None
+    return StudentIndex.build(db, int(meta["center_id"]), int(meta["academic_year_id"]), gid)
+
+
 def _apply_match(row_model: ImportRow, index: StudentIndex) -> None:
     m = match_row(index, row_model.data.get("name"), row_model.data.get("student_no"))
     row_model.candidates = m.candidates
@@ -227,7 +232,7 @@ def apply_mapping(db: Session, batch: ImportBatch, mapping: list[str]) -> Import
 
 def _store_rows(db: Session, batch: ImportBatch, result, ctx: ParseContext) -> None:
     meta = batch.exam_meta
-    index = StudentIndex.build(db, int(meta["center_id"]), int(meta["academic_year_id"]))
+    index = _index_for(db, meta)
     models = []
     for i, pr in enumerate(result.rows):
         js = pr.to_json()
@@ -318,14 +323,14 @@ def update_row(db: Session, batch: ImportBatch, row: ImportRow, changes: dict) -
     if "name" in changes or "student_no" in changes:
         if row.decision != "skip":
             row.decision = "pending"
-        index = StudentIndex.build(db, int(batch.exam_meta["center_id"]), int(batch.exam_meta["academic_year_id"]))
+        index = _index_for(db, batch.exam_meta)
         _apply_match(row, index)
     elif row_status(row.issues) == "error":
         row.match_status = "error"
         if row.decision != "skip":
             row.decision = "pending"
     elif row.match_status == "error":
-        index = StudentIndex.build(db, int(batch.exam_meta["center_id"]), int(batch.exam_meta["academic_year_id"]))
+        index = _index_for(db, batch.exam_meta)
         row.decision = "pending"
         _apply_match(row, index)
     all_rows = db.execute(select(ImportRow).where(ImportRow.batch_id == batch.id)).scalars().all()

@@ -10,11 +10,18 @@ DEFAULT_SUBJECTS: dict[str, list[SubjectDef]] = {
         SubjectDef("inkilap", "T.C. İnkılap Tarihi", 10, ["INKILAP", "INKILAP TARIHI", "T C INKILAP TARIHI", "TC INKILAP", "TARIH"]),
         SubjectDef("ingilizce", "Yabancı Dil", 10, ["YABANCI DIL", "YABANCI", "INGILIZCE", "DIL"]),
     ],
+    # TYT sonuç belgeleri sosyal ve fen bölümlerini ders ders verir (ör. Tarih 5, Coğrafya 5, Felsefe 5, Din 5;
+    # Fizik 7, Kimya 7, Biyoloji 6). Ders bazında saklanır, bölüm toplamları raporlarda hesaplanabilir.
     "TYT": [
         SubjectDef("turkce", "Türkçe", 40, ["TURKCE"]),
-        SubjectDef("sosyal", "Sosyal Bilimler", 20, ["SOSYAL", "SOSYAL BILIMLER"]),
+        SubjectDef("tarih", "Tarih", 5, ["TARIH"]),
+        SubjectDef("cografya", "Coğrafya", 5, ["COGRAFYA"]),
+        SubjectDef("felsefe", "Felsefe", 5, ["FELSEFE"]),
+        SubjectDef("din", "Din Kültürü", 5, ["DIN", "DIN K A B", "DIN KULTURU", "DKAB", "DIN KULTURU VE AHLAK BILGISI"]),
         SubjectDef("matematik", "Temel Matematik", 40, ["MATEMATIK", "TEMEL MATEMATIK", "MAT"]),
-        SubjectDef("fen", "Fen Bilimleri", 20, ["FEN", "FEN BILIMLERI"]),
+        SubjectDef("fizik", "Fizik", 7, ["FIZIK"]),
+        SubjectDef("kimya", "Kimya", 7, ["KIMYA"]),
+        SubjectDef("biyoloji", "Biyoloji", 6, ["BIYOLOJI"]),
     ],
     "AYT": [
         SubjectDef("edebiyat", "Türk Dili ve Edebiyatı", 24, ["EDEBIYAT", "TURK DILI VE EDEBIYATI"]),

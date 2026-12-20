@@ -41,7 +41,7 @@ AVERAGE_PREFIXES = ("ORTALAMA", "GENEL ORTALAMA", "KURUM ORTALAMASI", "SINIF ORT
 PAGE_NO_RE = re.compile(r"^(SAYFA|PAGE)?\s*\d+\s*(/|OF|DE|\s)?\s*\d*$")
 
 ROLE_KEYWORDS = [
-    ("score", ["PUAN", "PUANI", "LGS PUANI", "PUANLAR"]),
+    ("score", ["PUAN", "PUANI", "LGS PUANI", "PUANLAR", "TYTP", "TYT PUANI", "TYT PUAN"]),
     ("total_net", ["TOPLAM", "TOP NET", "TOPNET", "TOP"]),
     ("student_no", ["NO", "NUMARA", "NUMARASI", "OGR NO", "OGRNO", "NUMARASİ"]),
     ("group", ["GRUP", "GRUBU", "SINIF", "SUBE", "SINIFI"]),
@@ -414,12 +414,21 @@ class CrystalReportsLGSParser(BaseParser):
         assigned: dict[int, list[Word]] = {}
         first_num_xc = min((a["xc"] for a in clusters), default=10_000)
         group_cols = [c for c in layout.columns if c.role == "group"]
+        seen_value = False
         for w in line.words:
+            # Uzun (üç kelimeli) isimler ilk ders sütununun başlığının altına taşabilir. Satırda henüz hiç sayı
+            # okunmadıysa, isme bitişik sayı olmayan kelime ismin devamıdır; ders hücresine atanmaz.
+            if (not seen_value and name_words and not is_number(w.text)
+                    and w.x0 - name_words[-1].x1 <= 12 and not any(c.role == "group" for c in group_cols if self._dist(c, w.xc) <= 2)):
+                name_words.append(w)
+                continue
             if is_number(w.text) and clusters:
                 v = getattr(w, mode)
                 a = min(clusters, key=lambda a: abs(a["pos"] - v))
                 if abs(a["pos"] - v) <= 6:
                     assigned.setdefault(id(a["col"]), []).append(w)
+                    if a["col"].role not in ("student_no", "group"):
+                        seen_value = True
                     continue
             gcol = min(group_cols, key=lambda c: self._dist(c, w.xc)) if group_cols else None
             if gcol is not None and self._dist(gcol, w.xc) <= 10 and (not name_words or w.x0 - name_words[-1].x1 > 6):
@@ -433,6 +442,8 @@ class CrystalReportsLGSParser(BaseParser):
                 name_words.append(w)
             else:
                 assigned.setdefault(id(col), []).append(w)
+                if col.role != "student_no":
+                    seen_value = True
         return name_words, assigned
 
     def _parse_row(self, line: Line, layout: Layout, anchors: dict, ctx: ParseContext, decimal_counts: bool = False) -> ParsedRow:
