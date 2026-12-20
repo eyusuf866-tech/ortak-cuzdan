@@ -7,6 +7,20 @@ Toplam süre: ilk kez yapan biri için 1–2 saat.
 
 ---
 
+## Kısa yol: tek komutla kurulum
+
+Sunucuya `ssh root@IP` ile bağlandıktan sonra:
+
+```bash
+curl -fsSLo kur.sh https://raw.githubusercontent.com/eyusuf866-tech/ortak-cuzdan/claude/stoic-babbage-j6s7qt/pusula/deploy/kur.sh
+bash kur.sh
+```
+
+Betik aşağıdaki 3–9. adımların hepsini yapar; yalnızca alan adını (yoksa Enter) ve yönetici e-postasını sorar.
+Sonunda giriş adresini ve yönetici parolasını yazar. Alan adı yoksa `IP-ADRESİ.sslip.io` biçiminde geçici bir adres
+kullanılır; sonradan kendi alan adınıza geçmek için `.env` içindeki `PUSULA_DOMAIN` ve `PUSULA_PUBLIC_URL`
+satırlarını değiştirip `docker compose up -d` çalıştırmanız yeterlidir.
+
 ## 0. Başlamadan önce
 
 **Öğrenci verisi hakkında.** Sisteme yükleyeceğiniz sınav sonuçları ve öğrenci bilgileri kişisel veridir ve kurumun
