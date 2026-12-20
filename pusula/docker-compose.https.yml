@@ -1,0 +1,25 @@
+# İnternete açık kurulum: HTTPS'i Caddy sağlar, uygulama portu dışarıya kapatılır.
+# Kullanım:  docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+services:
+  frontend:
+    ports: !override
+      - "127.0.0.1:${PUSULA_PORT:-3000}:3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUSULA_DOMAIN: ${PUSULA_DOMAIN:?PUSULA_DOMAIN .env dosyasında tanımlanmalı}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy_data:
+  caddy_config:

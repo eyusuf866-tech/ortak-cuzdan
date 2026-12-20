@@ -48,7 +48,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Uygulama `http://localhost:3000` adresinde açılır. İlk girişte `.env` içindeki yönetici
+Uygulama `http://localhost:3000` adresinde açılır. Kiralık sunucuya HTTPS ile kurulum için adım adım rehber: [KURULUM.md](KURULUM.md). İlk girişte `.env` içindeki yönetici
 bilgilerini kullanın ve parolayı **Profilim** sayfasından değiştirin.
 
 - `PUSULA_ENVIRONMENT=production` iken uygulama varsayılan gizli anahtar veya varsayılan yönetici

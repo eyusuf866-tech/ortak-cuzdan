@@ -1,0 +1,9 @@
+# HTTPS sertifikası Let's Encrypt'ten otomatik alınır ve yenilenir.
+# PUSULA_DOMAIN alan adının DNS kaydı bu sunucunun IP adresini göstermelidir.
+{$PUSULA_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy frontend:3000
+}
