@@ -32,7 +32,7 @@ from app.models import (
 from app.parsers import generic_table_parser, parser_registry
 from app.parsers.base_parser import ParseContext, ParsedRow, ParsedSubject, SubjectDef, UnrecognizedFormat
 from app.parsers.numbers import parse_decimal, parse_int
-from app.parsers.subjects import DEFAULT_SUBJECTS
+from app.parsers.subjects import DEFAULT_SUBJECTS, LEGACY_SUBJECTS
 from app.parsers.validation import is_placeholder_no, row_status, validate_row
 from app.services.matching import StudentIndex, match_row
 from app.services.textnorm import normalize_name, search_key, split_name, tr_title
@@ -43,7 +43,11 @@ PDF_MAGIC = b"%PDF-"
 def build_context(db: Session, exam_type: ExamType, meta: dict, mapping: dict | None = None) -> ParseContext:
     alias_src = {d.code: d.aliases for d in DEFAULT_SUBJECTS.get(exam_type.code, [])}
     qc = meta.get("question_counts") or {}
-    subjects = [SubjectDef(s.code, s.name, int(qc.get(s.code, s.default_question_count)), alias_src.get(s.code, [])) for s in exam_type.subjects]
+    # Eski sürümün tek kalem dersleri (TYT Fen/Sosyal) geçmiş sınavlarda kullanıldığı için silinemediyse bile,
+    # yeni yüklemelerde aranmaz: PDF bunları ayrı ders olarak verir.
+    legacy = set(LEGACY_SUBJECTS.get(exam_type.code, []))
+    subjects = [SubjectDef(s.code, s.name, int(qc.get(s.code, s.default_question_count)), alias_src.get(s.code, []))
+                for s in exam_type.subjects if s.code not in legacy]
     selected = meta.get("subject_codes")
     if selected:
         subjects = [s for s in subjects if s.code in selected]

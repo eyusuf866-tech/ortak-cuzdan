@@ -40,3 +40,7 @@ DEFAULT_SUBJECTS: dict[str, list[SubjectDef]] = {
 }
 
 WRONG_DIVISOR = {"LGS": 3, "TYT": 4, "AYT": 4, "YDT": 4, "BRANS": 4}
+
+# Eski sürümde tek kalem tanımlanan dersler. Sonuç kaydı yoksa başlangıçta kaldırılır; varsa geçmiş veri için kalır
+# ama yeni yüklemelerde aranmaz.
+LEGACY_SUBJECTS: dict[str, list[str]] = {"TYT": ["sosyal", "fen"]}

@@ -186,15 +186,15 @@ def match_row(index: StudentIndex, name: str | None, student_no: str | None) -> 
             if s.normalized_name == norm:
                 method = "Tam isim (başka merkez/yıl)"
             else:
-                method = "Yoklamadaki benzer isim" if in_scope else "İsim benzerliği"
+                method = "Kayıtlı öğrenciye benzer isim" if in_scope else "İsim benzerliği"
             cands.append(index.cand(sid, sc, method))
     # Yoklamadakiler öne; aynı puanda yoklamadaki önce
     cands.sort(key=lambda c: (-(c["score"] + (8 if c["in_scope"] else 0)), not c["in_scope"]))
     if cands:
         note = "Benzer isimli kayıt(lar) bulundu. Eşleştirmeyi onaylayın veya yeni öğrenci oluşturun."
         if index.scope_ids and cands[0]["in_scope"]:
-            note = f"Yoklamada birebir aynı isim yok. En olası kişi: {cands[0]['full_name']}. Onaylayın veya başka birini seçin."
+            note = f"Kayıtlı öğrencilerde birebir aynı isim yok. En olası kişi: {cands[0]['full_name']}. Onaylayın veya başka birini seçin."
         return MatchResult("suspect", None, None, cands[:5], note=note)
     if index.scope_ids:
-        return MatchResult("suspect", None, None, [], note="Yoklama listesinde bu isme benzeyen öğrenci bulunamadı. Yeni öğrenci olarak ekleyin, atlayın veya sonra inceleyin.")
+        return MatchResult("suspect", None, None, [], note="Bu merkezin kayıtlı öğrencileri arasında bu isme benzeyen yok. Yeni öğrenci olarak ekleyin, atlayın veya sonra inceleyin.")
     return MatchResult("new")

@@ -9,15 +9,13 @@ from app.core.db import SessionLocal
 from app.core.permissions import PERMISSIONS, ROLES
 from app.core.security import hash_password
 from app.models import AcademicYear, Center, ExamType, Group, Permission, Role, Subject, User
-from app.parsers.subjects import DEFAULT_SUBJECTS, WRONG_DIVISOR
+from app.parsers.subjects import DEFAULT_SUBJECTS, LEGACY_SUBJECTS, WRONG_DIVISOR
 
 CENTERS = ["Özgecan Aslan Kültür Merkezi", "Zübeyde Ana Sosyal Yaşam Merkezi"]
 GROUPS = [("8. sınıf LGS", "LGS"), ("12. sınıf YKS", "YKS"), ("Mezun YKS", "YKS"), ("Deneme Kulübü", "LGS"), ("Ders Grubu", "YKS")]
 EXAM_TYPES = [("LGS", "LGS", "LGS"), ("TYT", "TYT", "YKS"), ("AYT", "AYT", "YKS"), ("YDT", "YDT", "YKS"), ("BRANS", "Branş denemesi", "ANY")]
 BRANS_SUBJECTS = [("turkce", "Türkçe", 20), ("matematik", "Matematik", 20), ("fen", "Fen Bilimleri", 20), ("sosyal", "Sosyal Bilgiler", 20), ("ingilizce", "İngilizce", 20)]
 
-# Eski sürümde tek kalem tanımlanan dersler. Hiç sonuç kaydı yoksa kaldırılır; varsa geçmiş veri bozulmasın diye kalır.
-LEGACY_SUBJECTS = {"TYT": ["sosyal", "fen"]}
 SUBJECT_REF_TABLES = ("exam_subjects", "subject_results", "student_goals", "learning_outcomes")
 
 
